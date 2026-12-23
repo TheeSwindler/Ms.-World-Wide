@@ -1,0 +1,62 @@
+IND Delhi,Bengaluru,Ahmedabad,Jaipur
+MAR Casablanca,Fez,Meknes,Safi
+BEN Cotonou,Parakou,Kandi,Natitingou
+KHM Phnom Penh,Siem Reap,Battambang,Kampot
+ETH Addis Ababa,Bahir Dar,Harar,Axum
+SLE Freetown,Kenema,Koidu,Kabala
+UGA Kampala,Mbarara,Gulu,Moroto
+MLI Bamako,Sikasso,Gao,Kidal
+LBY Tripoli,Benghazi,Misrata,Sabha
+COG Brazzaville,Pointe-Noire,Dolisie,Owando
+COD Kinshasa,Lubumbashi,Kisangani,Matadi
+MOZ Maputo,Nampula,Quelimane,Inhambane
+PRK Pyongyang,Hamhung,Kaesong,Kanggye
+AFG Kabul,Herat,Jalalabad,Bamyan
+PNG Port Moresby,Lae,Madang
+GTM Guatemala City,Quetzaltenango,Antigua Guatemala
+SLV San Salvador,Santa Ana,Sonsonate
+NIC Managua,León,Granada,Bluefields
+CRI San José,Limón,Liberia
+DOM Santo Domingo,Santiago,La Romana,Puerto Plata
+HTI Port-au-Prince,Cap-Haïtien,Jérémie
+IRQ Baghdad,Mosul,Karbala,Samawah
+ARE Dubai,Ajman,Fujairah
+OMN Muscat,Salalah,Nizwa
+GEO Tbilisi,Batumi,Kutaisi,Poti
+AZE Baku,Ganja,Lankaran
+KAZ Almaty,Astana,Karaganda,Oral
+UZB Tashkent,Samarkand,Nukus,Khiva
+TKM Ashgabat,Türkmenabat,Mary
+BLR Minsk,Homyel,Brest,Baranavichy
+POL Warsaw,Kraków,Gdańsk,Lublin
+SRB Belgrade,Novi Sad,Niš,Kragujevac
+BIH Sarajevo,Banja Luka,Mostar
+DNK Copenhagen,Aarhus,Odense,Esbjerg
+FIN Helsinki,Tampere,Turku,Lahti
+GBR London,Birmingham,Glasgow,Cardiff
+COL Bogotá,Medellín,Barranquilla,Santa Marta
+ECU Guayaquil,Cuenca,Loja
+PER Lima,Arequipa,Chiclayo,Cusco
+CHL Santiago,Antofagasta,Temuco,Punta Arenas
+VEN Caracas,Maracaibo,Barquisimeto,Mérida
+THA Bangkok,Chiang Mai,Phuket
+TWN Taichung,Tainan,Hsinchu,Hualien
+GIN Conakry,Nzérékoré,Kindia
+PHL Quezon City,Davao,Iloilo,Baguio
+ROU Bucharest,Iași,Brașov,Ploiești
+SSD 
+CAF 
+GNB 
+SOM 
+LSO 
+LAO 
+SUR 
+RWA 
+BDI 
+KWT 
+DJI 
+GNQ 
+GMB 
+LBR 
+SDN 
+YEM 

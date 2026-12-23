@@ -1,0 +1,7 @@
+*.jks
+signing.properties
+**/android/assets/www/
+**/work/
+**/dist/
+**/out/
+__pycache__/

@@ -1,0 +1,10 @@
+{
+ "maptap":{"title":"MapTap","url":"https://maptap.gg/","nav":["maptap.gg"],
+  "allow":["maptap.gg","gstatic.com","firestore.googleapis.com","firebasestorage.googleapis.com","identitytoolkit.googleapis.com","securetoken.googleapis.com","firebaseinstallations.googleapis.com","cloudfunctions.net","firebaseio.com","firebaseapp.com","cdn.jsdelivr.net","fonts.googleapis.com","apis.google.com"],
+  "css":"",
+  "js":"(function(){try{var h=JSON.parse(localStorage.getItem('maptap_history')||'{}'),o={};for(var k in h){var e=h[k];if(!e)continue;var r=(e.roundData&&e.roundData.length)?e.roundData:(e.rounds||[]);var s=e.finalScore!=null?Number(e.finalScore):NaN;if((r.length>=5||Number(e.round)>=6)&&isFinite(s))o[k]={s:s};}return JSON.stringify(o);}catch(x){return '{}';}})()"},
+ "orbs":{"title":"Daily Orbs","url":"https://dailyorbs.com/","nav":["dailyorbs.com"],
+  "allow":["dailyorbs.com","upload.wikimedia.org","commons.wikimedia.org","fonts.googleapis.com","fonts.gstatic.com","lh3.googleusercontent.com","media1.tenor.com","youtube-nocookie.com","www.youtube.com","i.ytimg.com","googlevideo.com"],
+  "css":"[class*=publift],[id^=google_ads],[data-fuse],ins.adsbygoogle{display:none!important}",
+  "js":"(function(){try{var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i),m=/daily-orbs-(\\d{4}-\\d\\d-\\d\\d)$/.exec(k);if(!m)continue;var d;try{d=JSON.parse(localStorage.getItem(k));}catch(e){continue;}if(!d||!d.puzzles)continue;var s=0,done=d.puzzles.length>0,any=false;d.puzzles.forEach(function(p){s+=Number(p.orbs)||0;var over=p.completed||p.gameOver||p.gaveUp||p.orbs>=3;if(!over)done=false;if(p.orbs||p.totalFound||over||p.livesLeft<3)any=true;});if(any&&(!o[m[1]]||o[m[1]].s<=s)){o[m[1]]={s:s};if(done)o[m[1]].done=true;}}return JSON.stringify(o);}catch(x){return '{}';}})()"}
+}
