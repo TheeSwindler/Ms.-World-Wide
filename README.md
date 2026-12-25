@@ -12,6 +12,9 @@ Phones check when the app opens (at most every 3 hours) and use the new version 
 
 If you change anything in `android/`, also raise `SHELL` in MainActivity.java and `versionCode` in AndroidManifest.xml. Settings then shows "Get new version", which downloads the new APK.
 
+## Temporary gift lock
+The app asks for a code until it is entered after 6am on December 25, 2026. The lock ends by itself on January 1, 2027. It lives under "Temporary gift lock" in `web/app.js` and can be deleted after that.
+
 ## Keep private
 `msworldwide.jks` and `signing.properties` are the signing key. Without them you can't update the installed app without losing its scores. Never upload them to the repo. When you work from a fresh copy of the repo, put both files next to `build.sh` first; otherwise the script makes a new key, and phones will refuse the new APK.
 

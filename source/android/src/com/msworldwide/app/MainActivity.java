@@ -22,7 +22,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-    static final int SHELL = 1;
+    static final int SHELL = 2;
     static final String BASE = "https://raw.githubusercontent.com/TheeSwindler/Ms.-World-Wide/main/";
     static final String HOST = "appassets.androidplatform.net";
     static final String HOME = "https://" + HOST + "/index.html";
@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
     private SharedPreferences store, app;
     private FrameLayout root;
     private WebView web;
-    private boolean dark = true, booted = false, checking = false;
+    private boolean gate = true, dark = true, booted = false, checking = false;
     private int version, assetVersion;
     private String pending, apkUrl;
     private Typeface face;
@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.BLACK);
         setContentView(root);
         setWorkers();
+        hideRecents(true);
         choose();
         start();
     }
@@ -113,6 +114,7 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface public String load() { return store.getString("s", null); }
         @JavascriptInterface public void save(String s) { store.edit().putString("s", s).apply(); }
+        @JavascriptInterface public void gate(final boolean on) { ui.post(new Runnable() { public void run() { gate = on; hideRecents(on); } }); }
         @JavascriptInterface public boolean night() { return isNight(); }
         @JavascriptInterface public String version() { return SHELL + "." + MainActivity.this.version; }
         @JavascriptInterface public void ready() { ui.post(new Runnable() { public void run() { booted = true; app.edit().putInt("trying", 0).putInt("tries", 0).commit(); if (System.currentTimeMillis() - app.getLong("checked", 0) > 3 * 3600000L) MainActivity.this.check(false); } }); }
@@ -149,6 +151,10 @@ public class MainActivity extends Activity {
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); js("FC.resume()"); }
     @Override protected void onResume() { super.onResume(); if (web != null) { web.onResume(); web.resumeTimers(); if (booted) js("FC.resume()"); } if (siteWeb != null) { siteWeb.onResume(); ui.removeCallbacks(poll); ui.post(poll); } if (booted && System.currentTimeMillis() - app.getLong("checked", 0) > 3 * 3600000L) check(false); }
     @Override protected void onPause() { super.onPause(); ui.removeCallbacks(poll); if (siteWeb != null) { readScores(null); siteWeb.onPause(); } }
+    /** While the gift lock is on, leaving the app closes any live site and asks for the code again. */
+    @Override protected void onStop() { super.onStop(); if (gate) { closeSite(); js("window.FC&&FC.lock()"); } }
+    /** Keeps the app's contents out of the recent apps preview while it is locked (Android 13 and later). */
+    private void hideRecents(boolean hide) { try { Activity.class.getMethod("setRecentsScreenshotEnabled", boolean.class).invoke(this, !hide); } catch (Exception e) { /* older Android */ } }
     @Override public void onBackPressed() {
         if (siteWeb != null) { if (siteWeb.canGoBack()) siteWeb.goBack(); else closeSite(); return; }
         if (web == null) { finish(); return; }

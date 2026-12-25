@@ -12,7 +12,7 @@ async def main():
         c=await b.new_context(viewport=dict(width=412,height=840),device_scale_factor=1.5,has_touch=True,is_mobile=True)
         pg=await c.new_page(); errs=[]
         pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m:errs.append(m.text) if m.type=='error' else None)
-        await pg.goto('http://127.0.0.1:8123/'); await pg.wait_for_function('D'); await pg.wait_for_timeout(300)
+        await pg.add_init_script("localStorage.setItem('fc',JSON.stringify({v:1,set:{open:true},days:{}}))"); await pg.goto('http://127.0.0.1:8123/'); await pg.wait_for_function('D'); await pg.wait_for_timeout(300)
         n=0
         async def shot(t):
             nonlocal n; await pg.wait_for_timeout(230); await pg.screenshot(path=f'{OUT}{n:02d}-{t}.png'); n+=1
@@ -60,7 +60,7 @@ async def main():
         for t in 'omld': await pg.tap(f'[data-a=tab][data-v={t}]'); await shot('scores-'+t)
         await pg.evaluate("go('settings')"); await shot('settings'); await pg.tap('[data-v="look|Light"]'); await pg.tap('[data-v="unit|Kilometers"]'); await shot('settingslight')
         await pg.evaluate("go('home')"); await shot('homelight'); await pg.evaluate("go('result',{k:addDays(today(),-1),from:'scores'})"); await shot('pastlight')
-        await pg.set_viewport_size(dict(width=412,height=500)); await pg.evaluate("()=>{window.__now='2026-12-25T10:00';S.days={};O=null;L=null;go('outline')}"); await shot('keyboard')
+        await pg.set_viewport_size(dict(width=412,height=500)); await pg.evaluate("()=>{window.__now='2026-12-25T10:00';S.set.open=true;S.days={};O=null;L=null;go('outline')}"); await shot('keyboard')
         await pg.evaluate("()=>{S.days[today()].o.g=['USA','FRA'];S.days[today()].o.r=1;render()}"); await shot('keyboardnb')
         print('ERR',errs)
         sched=await pg.evaluate("""()=>{const o=[];for(let i=0;i<14;i++)o.push(countryFor(addDays('2026-12-22',i)).c.n);const q=promptsFor('2026-12-25').map(p=>p.q);const seen={};let rep=null;for(let i=0;i<120&&rep==null;i++)promptsFor(addDays('2026-12-22',i)).forEach(p=>{if(seen[p.q]!=null&&rep==null)rep=i;seen[p.q]=i});return [o,q,rep]}"""); print(sched)

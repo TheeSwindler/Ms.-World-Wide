@@ -33,6 +33,6 @@ JS=r"""()=>{
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg=await b.new_page(viewport=dict(width=412,height=840)); e=[]
-        pg.on('pageerror',lambda x:e.append(str(x))); await pg.goto('http://127.0.0.1:8124/'); await pg.wait_for_function('D')
+        pg.on('pageerror',lambda x:e.append(str(x))); await pg.add_init_script("localStorage.setItem('fc',JSON.stringify({v:1,set:{open:true},days:{}}))"); await pg.goto('http://127.0.0.1:8124/'); await pg.wait_for_function('D')
         r=await pg.evaluate(JS); print(json.dumps(r,ensure_ascii=False,indent=0)[:6000]); print('page errors',e[:5]); await b.close()
 asyncio.run(main())
