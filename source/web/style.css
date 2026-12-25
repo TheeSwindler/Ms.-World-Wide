@@ -36,7 +36,8 @@ h1,h2,p{margin:0;font-weight:inherit}
 .tabs{height:52px;border-radius:26px;margin-top:16px}.tabs button{border-radius:22px}
 /* home */
 .hero{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.hero svg{width:min(204px,30vh);height:auto}
+.globe{position:relative;width:min(204px,30vh);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;flex-shrink:0}
+.hero h1,.hero p{position:relative}
 .hero h1{margin-top:18px;font-size:34px;line-height:38px;font-weight:600;letter-spacing:-.5px}
 .hero p{margin-top:4px;color:var(--mute)}
 /* gift lock */
@@ -120,6 +121,6 @@ h1,h2,p{margin:0;font-weight:inherit}
 .sw i{width:28px;height:28px;border-radius:14px;background:var(--mute);transition:transform .15s}
 .on>.sw{background:var(--ink)}.on>.sw i{background:var(--inv);transform:translateX(22px)}
 .fine{margin:18px 6px 8px;font-size:14px;line-height:20px;color:var(--mute)}
-@media (max-height:620px){.g.e{display:none}.hero svg{display:none}.shape svg{max-height:150px}.mini{height:70px}.mid{gap:16px}}
+@media (max-height:620px){.g.e{display:none}.globe{display:none}.shape svg{max-height:150px}.mini{height:70px}.mid{gap:16px}}
 @media (max-height:420px){.hint{display:none}}
 @media (prefers-reduced-motion:reduce){.shake{animation:none}.view{animation:none}*{transition:none!important}}

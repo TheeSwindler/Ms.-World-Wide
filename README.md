@@ -21,6 +21,7 @@ The app asks for a code until it is entered after 6am on December 25, 2026. The 
 ## Where things are
 - `web/sites.json`: which addresses MapTap and Daily Orbs may contact, and how their scores are read. If a site stops working, fix it here and push an update.
 - `data/trivia.txt`: one question per country. `data/prompts.py`: Long Shot prompts. `data/cityfix.txt`: city order corrections. The raw map downloads aren't included, so `build.py` needs them again only if you regenerate the country data.
+- `data/globe-src.mjs`: the home screen globe and ring effects. After changing it, run `data/globe.sh` to rebuild `web/globe.js`.
 - `shots.py`, `fuzz.py`, `bridge.py`: automatic checks.
 
 ## Building
