@@ -30,17 +30,17 @@ async def main():
         ok(v[0]>5 and all(x>y or y==0 for x,y in zip(v,v[1:])) and v[-1]<.5,'flick spins fast, then slows: '+' '.join(f'{x:.2f}' for x in v)); await pg.screenshot(path='out/g1.png',clip=clip)
         m=await E("(()=>{const M=FC_globeState().M;let e=0;for(let i=0;i<3;i++)for(let j=0;j<3;j++){const d=M[i][0]*M[j][0]+M[i][1]*M[j][1]+M[i][2]*M[j][2];e=Math.max(e,Math.abs(d-(i===j?1:0)))}return e})()"); ok(m<1e-9,'globe stays undistorted')
         # arcs light one by one; each is remembered
-        await E("(()=>{const d=rec(today());d.o={g:['PER'],win:true,r:6,n:[],w:0,x:[[],[],[],[],[]],ok:[true],b:4,done:true,c:'PER'};go('home')})()"); await pg.wait_for_timeout(800); await pg.screenshot(path='out/g2.png',clip=clip); await pg.wait_for_timeout(600); ok(await E("globe.lit.join()")=='1,0,0,0' and await E("rec(today()).fx")==1,'first game lights one arc')
-        await E("go('scores')"); await E("go('home')"); ok(await E("globe.lit.join()+globe.plan.length")=='1,0,0,00','it does not replay on the next visit')
+        await E("(()=>{const d=rec(today());d.o={g:['PER'],win:true,r:6,n:[],w:0,x:[[],[],[],[],[]],ok:[true],b:4,done:true,c:'PER'};go('home')})()"); await pg.wait_for_timeout(800); await pg.screenshot(path='out/g2.png',clip=clip); await pg.wait_for_timeout(600); ok(await E("globe.lit.join()")=='1,0,0,0,0' and await E("rec(today()).fx")==1,'first game lights one arc')
+        await E("go('scores')"); await E("go('home')"); ok(await E("globe.lit.join()+globe.plan.length")=='1,0,0,0,00','it does not replay on the next visit')
         # finish a live site: nothing plays until it closes
         await E("(()=>{rec(today()).l={pins:[],q:[],t:900,done:true};A.play('m');FC.site('maptap',{[today()]:{s:874}})})()"); await pg.wait_for_timeout(1200); ok(await E("rec(today()).fx")==1 and not await E("globe.on"),'waits while MapTap covers it'); await pg.wait_for_timeout(500)
-        await E("FC.resume()"); await pg.wait_for_timeout(2400); ok(await E("rec(today()).fx")==3 and await E("globe.lit.join()")=='1,1,1,0','two arcs light after MapTap closes')
-        await E("A.play('d')"); await E("FC.site('orbs',{[today()]:{s:9,done:true}})"); await E("FC.resume()"); fr=[]
+        await E("FC.resume()"); await pg.wait_for_timeout(2400); ok(await E("rec(today()).fx")==3 and await E("globe.lit.join()")=='1,1,1,0,0','two arcs light after MapTap closes')
+        await E("A.play('f')"); ok(await E("__op.at(-1)")=='farflung','the Farflung row opens Farflung'); await E("FC.site('farflung',{[today()]:{s:456}})"); await E("A.play('d')"); await E("FC.site('orbs',{[today()]:{s:9,done:true}})"); await E("FC.resume()"); fr=[]
         for i in range(140):
             await pg.screenshot(path=f'out/f{i:03d}.png',clip=clip); fr.append(await E("[+(globe.at||0).toFixed(2),globe.bits.length,+globe.glow.toFixed(2),+globe.dim.toFixed(2)]")); 
-            if fr[-1][0]>3.3: break
-        print([f for f in fr if f[1] or f[2]][::4]); ok(await E("rec(today()).fx")==5 and max(f[1] for f in fr)==64,'last arc, flash and burst play'); await pg.wait_for_timeout(1500); ok(await E("globe.bits.length+globe.plan.length+globe.glow")==0,'finale ends cleanly'); await pg.screenshot(path='out/g3.png')
-        await pg.reload(); await pg.wait_for_function('D'); await pg.wait_for_timeout(700); ok(await E("globe.plan.length+globe.bits.length")==0 and await E("globe.lit.join()")=='1,1,1,1','finale plays once a day, even after a restart')
+            if fr[-1][0]>3.8: break
+        print([f for f in fr if f[1] or f[2]][::4]); ok(await E("rec(today()).fx")==6 and max(f[1] for f in fr)==64,'last arc, flash and burst play'); await pg.wait_for_timeout(1500); ok(await E("globe.bits.length+globe.plan.length+globe.glow")==0,'finale ends cleanly'); await pg.screenshot(path='out/g3.png')
+        await pg.reload(); await pg.wait_for_function('D'); await pg.wait_for_timeout(700); ok(await E("globe.plan.length+globe.bits.length")==0 and await E("globe.lit.join()")=='1,1,1,1,1','finale plays once a day, even after a restart')
         t=await E("(()=>{const t=performance.now();for(let i=0;i<200;i++)globe.paint();return (performance.now()-t)/200})()"); print(f'draw time {t:.2f} ms')
         await E("(()=>{const k=today();S.days[k].fx=0;go('settings');A.opt('look|Light');go('home')})()"); await pg.wait_for_timeout(2500); 
         for i in range(12):
@@ -48,5 +48,10 @@ async def main():
             await pg.wait_for_timeout(120)
         await pg.screenshot(path='out/g4.png'); await E("go('scores')"); await pg.wait_for_timeout(100); ok(await E("globe===null"),'stops when you leave the home screen')
         c2=await b.new_context(viewport=dict(width=412,height=840),reduced_motion='reduce'); p2=await c2.new_page(); await p2.add_init_script(NAT); await p2.goto('http://127.0.0.1:8127/'); await p2.wait_for_function('D'); a=await p2.evaluate("FC_globeState().M.flat().map(x=>x.toFixed(9)).join()"); await p2.wait_for_timeout(600); ok(a==await p2.evaluate("FC_globeState().M.flat().map(x=>x.toFixed(9)).join()"),'holds still when the phone has animations turned off')
+        for vw,vh in((412,840),(412,760),(412,700),(360,740),(412,735),(360,660),(360,630)):
+            c3=await b.new_context(viewport=dict(width=vw,height=vh),device_scale_factor=1.5); p3=await c3.new_page(); await p3.add_init_script(NAT); await p3.goto('http://127.0.0.1:8127/'); await p3.wait_for_function('D')
+            await p3.evaluate("(()=>{for(let i=0;i<14;i++){const d=rec(addDays(today(),-i));d.f={s:200+i*23};d.m={s:874};if(i)d.l={pins:[],q:[],t:900,done:true}}rec(today()).fx=2;go('home')})()"); await p3.wait_for_timeout(300)
+            q=await p3.evaluate("(()=>{const r=e=>document.querySelector(e).getBoundingClientRect(),g=r('.globe'),h=r('.head'),t=r('.hero h1'),p=r('.hero p'),b=r('.big'),n=r('.tabs');return [g.top-8>=h.bottom-14,t.top>g.bottom,p.bottom<=b.top,n.bottom<=innerHeight,[...document.querySelectorAll('.row')].every(x=>x.getBoundingClientRect().height>=48)]})()"); ok(all(q),f'home fits {vw}x{vh} {q}'); await p3.screenshot(path=f'out/h{vw}x{vh}.png')
+            await p3.evaluate("(()=>{tab='f';go('scores')})()"); await p3.wait_for_timeout(250); q=await p3.evaluate("[...document.querySelectorAll('.games button')].every(e=>e.scrollWidth<=e.clientWidth+1)&&document.querySelector('.games').scrollWidth<=document.querySelector('.games').clientWidth"); ok(q,f'five score tabs fit {vw}x{vh}'); await p3.screenshot(path=f'out/s{vw}x{vh}.png'); await c3.close()
         ok(not er,'no page errors '+str(er[:3])); print('FAILURES',len(bad)); await b.close()
 asyncio.run(main())

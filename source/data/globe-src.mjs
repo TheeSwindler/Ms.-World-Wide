@@ -15,10 +15,10 @@ let W = [0, 0, 0];
 const proj = geoOrthographic().clipAngle(90).precision(0);
 
 class Globe {
-  /* o: {n: games finished, seen: arcs already lit, colors: () => {ink, line, card}, save: (seen) => void, still: boolean} */
+  /* o: {n: games finished, of: games in all, seen: arcs already lit, colors: () => {ink, line, card}, save: (seen) => void, still: boolean} */
   constructor(box, o) {
     this.o = o; this.box = box; this.cv = document.createElement('canvas'); box.prepend(this.cv); this.g = this.cv.getContext('2d');
-    this.lit = [0, 1, 2, 3].map((i) => i < Math.min(o.seen, o.n) ? 1 : 0); this.glow = 0; this.dim = 1; this.pop = 0; this.bits = []; this.wave = -1; this.tr = []; this.held = false; this.on = false;
+    this.N = o.of; this.all = Array.from({ length: this.N }, (_, i) => i); this.lit = this.all.map((i) => i < Math.min(o.seen, o.n) ? 1 : 0); this.glow = 0; this.dim = 1; this.pop = 0; this.bits = []; this.wave = -1; this.tr = []; this.held = false; this.on = false;
     this.size(); this.paint();
     box.addEventListener('pointerdown', (e) => this.down(e)); box.addEventListener('pointermove', (e) => this.move(e)); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => box.addEventListener(t, (e) => this.up(e)));
   }
@@ -31,14 +31,14 @@ class Globe {
   }
   stop() { this.on = false; cancelAnimationFrame(this.raf); this.held = false; }
   schedule() {
-    const { n, seen, still, save } = this.o; this.plan = []; this.at = 0; let t = 0.4;
-    if (still) { this.lit = [0, 1, 2, 3].map((i) => i < n ? 1 : 0); const v = n === 4 ? 5 : n; if (v !== seen) save(v); return; }
-    for (let i = Math.min(seen, 4); i < n; i++) { this.plan.push({ t, d: 0.75, go: () => save(i + 1), f: (p) => { this.lit[i] = ease(p); this.flash = this.flash || [0, 0, 0, 0]; this.flash[i] = Math.sin(Math.PI * Math.min(1, p * 1.02)); } }); t += 0.5; }
-    if (n === 4 && seen < 5) {
-      if (seen < 4) t += 0.55;
+    const { n, seen, still, save } = this.o, N = this.N; this.plan = []; this.at = 0; let t = 0.4;
+    if (still) { this.lit = this.all.map((i) => i < n ? 1 : 0); const v = n === N ? N + 1 : n; if (v !== seen) save(v); return; }
+    for (let i = Math.min(seen, N); i < n; i++) { this.plan.push({ t, d: 0.75, go: () => save(i + 1), f: (p) => { this.lit[i] = ease(p); this.flash = this.flash || this.all.map(() => 0); this.flash[i] = Math.sin(Math.PI * Math.min(1, p * 1.02)); } }); t += 0.5; }
+    if (n === N && seen <= N) {
+      if (seen < N) t += 0.55;
       this.plan.push({ t, d: 0.3, f: (p) => { this.dim = 1 - 0.75 * ease(p); } });
       this.plan.push({ t: t + 0.42, d: 0.45, f: (p) => { this.dim = 0.25 + 0.75 * p; this.glow = p * p; } });
-      this.plan.push({ t: t + 0.9, d: 1.5, go: () => { save(5); this.burst(); }, f: (p) => { this.glow = Math.pow(1 - p, 2); this.pop = Math.sin(Math.PI * Math.min(1, p * 3.2)) * (p < 0.3125 ? 1 : 0); this.wave = p; } });
+      this.plan.push({ t: t + 0.9, d: 1.5, go: () => { save(N + 1); this.burst(); }, f: (p) => { this.glow = Math.pow(1 - p, 2); this.pop = Math.sin(Math.PI * Math.min(1, p * 3.2)) * (p < 0.3125 ? 1 : 0); this.wave = p; } });
     }
   }
   burst() {
@@ -77,8 +77,8 @@ class Globe {
     g.fillStyle = c.card; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
     g.fillStyle = c.ink; g.save(); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip(); g.beginPath(); proj.scale(R).translate([0, 0]).rotate(euler(M)); geoPath(proj, g)(land); g.fill(); g.restore();
     const r = 97 * u, gap = 0.0701;
-    for (let i = 0; i < 4; i++) {
-      const a = -Math.PI / 2 + i * Math.PI / 2 + gap, b = a + Math.PI / 2 - 2 * gap, L = this.lit[i];
+    for (const i of this.all) {
+      const a = -Math.PI / 2 + i * TAU / this.N + gap, b = a + TAU / this.N - 2 * gap, L = this.lit[i];
       g.globalAlpha = 1; g.lineWidth = 5 * u; g.strokeStyle = c.line; g.beginPath(); g.arc(0, 0, r, a, b); g.stroke(); if (!L) continue;
       const e = a + (b - a) * L, fl = Math.max(this.glow, this.flash ? this.flash[i] : 0); g.strokeStyle = c.ink; g.beginPath(); g.arc(0, 0, r, a, e);
       if (fl > 0.01) for (const [w, al] of [[30, 0.05], [21, 0.08], [13, 0.15], [8, 0.3]]) { g.globalAlpha = al * fl; g.lineWidth = w * u; g.stroke(); }

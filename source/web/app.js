@@ -88,14 +88,17 @@ const I = {
 const head = (t, r) => '<header class="head"><button class="icon back" data-a="home" aria-label="Back">' + I.back + '</button><h1>' + t + '</h1><div class="r">' + (r || '') + '</div></header>';
 
 /* ---------- what counts as played, and how it reads */
-const GAMES = [['o', 'Outline'], ['m', 'MapTap'], ['l', 'Long Shot'], ['d', 'Daily Orbs']];
+const GAMES = [['o', 'Outline'], ['m', 'MapTap'], ['f', 'Farflung'], ['l', 'Long Shot'], ['d', 'Daily Orbs']];
+/* games that are the live sites: key, name in sites.json, highest believable score */
+const SITES = { m: ['maptap', 1000], f: ['farflung', 1000], d: ['orbs', 12] };
 const guessText = (o) => (o.win ? o.g.length : 'X') + '/6';
-const played = (g, d) => { const x = d && d[g]; if (!x) return false; return g === 'd' ? !!x.done || x.s >= 6 : g === 'm' ? x.s != null : !!x.done; };
+const played = (g, d) => { const x = d && d[g]; if (!x) return false; return g === 'd' ? !!x.done || x.s >= 6 : g === 'm' || g === 'f' ? x.s != null : !!x.done; };
 function label(g, d) {
   const x = d && d[g]; if (!x) return null;
   if (g === 'o') return x.done ? guessText(x) + ', ' + x.b + ' bonus' : x.g.length ? 'In progress' : null;
   if (g === 'l') return x.done ? fmi(x.t) + ' ' + unit() : x.pins.length ? 'In progress' : null;
   if (g === 'm') return num(x.s);
+  if (g === 'f') return num(x.s) + ' km'; /* Farflung always counts in kilometers */
   return x.s + ' of 12';
 }
 function streak() { let k = today(), n = 0; const any = (q) => GAMES.some(([g]) => played(g, S.days[q])); if (!any(k)) k = addDays(k, -1); while (any(k)) { n++; k = addDays(k, -1); } return n; }
@@ -133,24 +136,24 @@ A.digit = (v) => {
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b.dataset.v, b); });
 A.home = () => go('home'); A.scores = () => go('scores'); A.settings = () => go('settings');
-A.play = (g) => { if (g === 'o') go('outline'); else if (g === 'l') go(rec(today()).l && rec(today()).l.done ? 'result' : 'shot'); else { const id = g === 'm' ? 'maptap' : 'orbs'; if (N) { covered = true; if (globe) globe.stop(); N.open(id, S.set.block); } else window.__opened = id; } };
+A.play = (g) => { if (g === 'o') go('outline'); else if (g === 'l') go(rec(today()).l && rec(today()).l.done ? 'result' : 'shot'); else { const id = SITES[g][0]; if (N) { covered = true; if (globe) globe.stop(); N.open(id, S.set.block); } else window.__opened = id; } };
 
 /* ---------- home */
 V.home = () => {
   const d = S.days[today()], P = GAMES.map(([g]) => played(g, d)), n = P.filter(Boolean).length;
   const next = GAMES.find(([g], i) => !P[i]), st = streak();
   app.innerHTML = '<div class="view"><div class="head" style="grid-template-columns:1fr auto"><span class="mute" style="font-size:17px;font-weight:500">' + now().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + '</span><button class="icon" style="margin-right:-12px" data-a="settings" aria-label="Settings">' + I.set + '</button></div>'
-    + '<div class="hero"><div class="globe" role="img" aria-label="' + n + ' of 4 games played. Drag the globe to spin it."></div>'
-    + '<h1>' + (n === 4 ? 'All 4 played' : n + ' of 4 played') + '</h1><p>' + (st ? st + '-day streak' : 'A new set every day') + '</p></div>'
+    + '<div class="hero"><div class="globe" role="img" aria-label="' + n + ' of ' + GAMES.length + ' games played. Drag the globe to spin it."></div>'
+    + '<h1>' + (n === GAMES.length ? 'All ' + n + ' played' : n + ' of ' + GAMES.length + ' played') + '</h1><p>' + (st ? st + '-day streak' : 'A new set every day') + '</p></div>'
     + (next ? '<button class="big" data-a="play" data-v="' + next[0] + '">' + (d && d[next[0]] && label(next[0], d) ? 'Continue ' : 'Play ') + next[1] + '</button>' : '<button class="big" data-a="scores">See scores</button>')
     + '<div class="card" style="margin-top:16px">' + GAMES.map(([g, t]) => { const l = label(g, d); return '<button class="row" data-a="play" data-v="' + g + '"><b>' + t + '</b><span' + (l && l !== 'In progress' ? '>' + l : ' class="mute">' + (l || 'Not played')) + '</span></button>'; }).join('') + '</div>' + tabs('home') + '</div>';
   if (globe) globe.stop(); globe = null; const box = $('.globe'); if (!box || !window.FC_Globe || !box.clientWidth) return;
   const day = today(), css = getComputedStyle(document.body), col = (v) => css.getPropertyValue(v).trim(), colors = { ink: col('--ink'), line: col('--line'), card: col('--card') };
-  /* fx remembers how many arcs have been lit today (5 = the finale has played), so each effect is seen once */
-  globe = new FC_Globe(box, { n, seen: d && d.fx || 0, colors: () => colors, save: (v) => { rec(day).fx = v; save(); }, still: matchMedia('(prefers-reduced-motion:reduce)').matches });
+  /* fx remembers how many arcs have been lit today (one more than the number of games = the finale has played), so each effect is seen once */
+  globe = new FC_Globe(box, { n, of: GAMES.length, seen: d && d.fx || 0, colors: () => colors, save: (v) => { rec(day).fx = v; save(); }, still: matchMedia('(prefers-reduced-motion:reduce)').matches });
   globe.look = dark(); if (!covered && !document.hidden) globe.start();
 };
-/* While MapTap or Daily Orbs covers the home screen the globe waits, so its effects play when she is back to see them. */
+/* While a live site covers the home screen the globe waits, so its effects play when she is back to see them. */
 let globe = null, covered = false, shownAt = -1e9;
 function uncover() { covered = false; if (globe && !document.hidden) globe.start(); }
 document.addEventListener('pointerdown', () => { if (covered) uncover(); }, true);
@@ -392,12 +395,12 @@ let tab = 'o';
 A.tab = (v) => { tab = v; render(true); };
 V.scores = () => {
   const ks = Object.keys(S.days).filter((k) => played(tab, S.days[k])).sort().reverse(), X = (k) => S.days[k][tab];
-  const val = { o: (k) => X(k).win ? X(k).g.length : null, m: (k) => X(k).s, l: (k) => X(k).t, d: (k) => X(k).s }[tab], vals = ks.map(val).filter((v) => v != null), max = { o: 6, m: 1000, l: 2500, d: 12 }[tab];
-  const avg = vals.reduce((a, b) => a + b, 0) / vals.length, f = tab === 'l' ? fmi : tab === 'm' ? num : (v) => String(v);
-  const lab = { o: 'average guesses', m: 'average out of 1,000', l: 'average ' + (km() ? 'kilometers' : 'miles') + ' out of ' + fmi(2500), d: 'average orbs out of 12' }[tab];
+  const val = { o: (k) => X(k).win ? X(k).g.length : null, m: (k) => X(k).s, f: (k) => X(k).s, l: (k) => X(k).t, d: (k) => X(k).s }[tab], vals = ks.map(val).filter((v) => v != null), max = { o: 6, m: 1000, f: 675, l: 2500, d: 12 }[tab];
+  const avg = vals.reduce((a, b) => a + b, 0) / vals.length, f = tab === 'l' ? fmi : tab === 'm' || tab === 'f' ? num : (v) => String(v);
+  const lab = { o: 'average guesses', m: 'average out of 1,000', f: 'average kilometers', l: 'average ' + (km() ? 'kilometers' : 'miles') + ' out of ' + fmi(2500), d: 'average orbs out of 12' }[tab];
   const days = Array.from({ length: 12 }, (_, i) => addDays(today(), i - 11));
   let st = 0, q = today(); if (!played(tab, S.days[q])) q = addDays(q, -1); while (played(tab, S.days[q])) { st++; q = addDays(q, -1); }
-  let h = '<div class="view"><h1 style="height:48px;line-height:48px;text-align:center;font-size:18px;font-weight:600;flex-shrink:0">Scores</h1><div class="seg" style="grid-auto-columns:auto">' + GAMES.map(([g, t]) => '<button class="' + (g === tab ? 'on' : '') + '" style="font-size:15px;padding:0 10px" data-a="tab" data-v="' + g + '" aria-pressed="' + (g === tab) + '">' + (g === 'd' ? 'Orbs' : t) + '</button>').join('') + '</div><div class="scroll">';
+  let h = '<div class="view"><h1 style="height:48px;line-height:48px;text-align:center;font-size:18px;font-weight:600;flex-shrink:0">Scores</h1><div class="seg games">' + GAMES.map(([g, t]) => '<button class="' + (g === tab ? 'on' : '') + '" data-a="tab" data-v="' + g + '" aria-pressed="' + (g === tab) + '">' + (g === 'd' ? 'Orbs' : t) + '</button>').join('') + '</div><div class="scroll">';
   if (!ks.length) h += '<div class="total" style="flex:1"><div class="num">0</div><p>games of ' + GAMES.find((g) => g[0] === tab)[1] + ' so far</p></div>';
   else {
     h += '<div class="total"><div class="num">' + (vals.length ? tab === 'o' || tab === 'd' ? avg.toFixed(1) : f(avg) : 'X') + '</div><p>' + (vals.length ? lab : 'none solved yet') + '</p></div><div class="chart">' + days.map((k, i) => { const v = played(tab, S.days[k]) ? val(k) : null, p = v == null ? 0 : tab === 'o' ? (7 - v) / 6 : v / max; return '<div><i class="' + (i === 11 && v != null ? 'on' : '') + '" style="height:' + Math.round(p * 96) + 'px"></i><span>' + +k.slice(8) + '</span></div>'; }).join('') + '</div>';
@@ -415,7 +418,7 @@ function theme() { const d = dark(); document.body.className = d ? 'dark' : 'lig
 V.settings = () => {
   const seg = (k, o) => '<div class="seg">' + o.map((v) => '<button class="' + (S.set[k] === v ? 'on' : '') + '" data-a="opt" data-v="' + k + '|' + v + '" aria-pressed="' + (S.set[k] === v) + '">' + v + '</button>').join('') + '</div>';
   const ver = N ? N.version() : 'preview';
-  app.innerHTML = '<div class="view">' + head('Settings') + '<div class="scroll"><p class="lab" style="margin-top:14px">Appearance</p>' + seg('look', ['Dark', 'Light', 'Auto']) + '<p class="lab">Distance</p>' + seg('unit', ['Miles', 'Kilometers']) + '<p class="lab">MapTap and Daily Orbs</p><div class="card"><button class="row ' + (S.set.block ? 'on' : '') + '" data-a="block" role="switch" aria-checked="' + S.set.block + '"><b>Block ads and pop-ups</b><span class="sw"><i></i></span></button></div><p class="lab">App</p><div class="card"><button class="row" data-a="update"><b>Version ' + esc(ver) + '</b><span class="mute">' + ({ busy: 'Checking', none: 'Up to date', ready: 'Restart to update', apk: 'Get new version', fail: 'Couldn’t check' }[upd] || 'Check for updates') + '</span></button><button class="row" data-a="backup"><b>Back up scores</b><span class="mute">Save a file</span></button><button class="row" data-a="restore"><b>Restore scores</b><span class="mute">Open a file</span></button></div><p class="fine">Maps from Natural Earth. City data from GeoNames. Population from the World Bank. MapTap and Daily Orbs are the live sites by their own makers.</p></div></div>';
+  app.innerHTML = '<div class="view">' + head('Settings') + '<div class="scroll"><p class="lab" style="margin-top:14px">Appearance</p>' + seg('look', ['Dark', 'Light', 'Auto']) + '<p class="lab">Distance</p>' + seg('unit', ['Miles', 'Kilometers']) + '<p class="lab">Live sites</p><div class="card"><button class="row ' + (S.set.block ? 'on' : '') + '" data-a="block" role="switch" aria-checked="' + S.set.block + '"><b>Block ads and pop-ups</b><span class="sw"><i></i></span></button></div><p class="lab">App</p><div class="card"><button class="row" data-a="update"><b>Version ' + esc(ver) + '</b><span class="mute">' + ({ busy: 'Checking', none: 'Up to date', ready: 'Restart to update', apk: 'Get new version', fail: 'Couldn’t check' }[upd] || 'Check for updates') + '</span></button><button class="row" data-a="backup"><b>Back up scores</b><span class="mute">Save a file</span></button><button class="row" data-a="restore"><b>Restore scores</b><span class="mute">Open a file</span></button></div><p class="fine">Maps from Natural Earth. City data from GeoNames. Population from the World Bank. MapTap, Farflung and Daily Orbs are the live sites by their own makers.</p></div></div>';
 };
 A.opt = (v) => { const [k, x] = v.split('|'); S.set[k] = x; save(); O = null; theme(); render(true); };
 A.block = () => { S.set.block = !S.set.block; save(); render(true); };
@@ -425,9 +428,9 @@ A.restore = () => { if (N) N.restore(); };
 
 /* ---------- called by the Android side */
 window.FC = {
-  site(id, json) { /* scores read from MapTap or Daily Orbs: {"2026-12-22": {s, done}} */
+  site(id, json) { /* scores read from a live site: {"2026-12-22": {s, done}} */
     let o; try { o = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { return; }
-    const g = id === 'maptap' ? 'm' : 'd', max = g === 'm' ? 1000 : 12; let ch = false;
+    const g = Object.keys(SITES).find((k) => SITES[k][0] === id); if (!g) return; const max = SITES[g][1]; let ch = false;
     for (const k in o || {}) { const x = o[k]; if (!/^\d{4}-\d\d-\d\d$/.test(k) || !x || !(x.s >= 0 && x.s <= max)) continue; const v = { s: Math.round(x.s) }; if (x.done) v.done = true; const d = rec(k); if (JSON.stringify(d[g]) === JSON.stringify(v)) continue; if (g === 'd' && d.d && d.d.s > v.s) continue; d[g] = v; ch = true; }
     if (ch) { save(); if (view === 'home' || view === 'scores') render(true); }
   },

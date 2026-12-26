@@ -109,6 +109,7 @@ h1,h2,p{margin:0;font-weight:inherit}
 .ans .all{display:block;margin-top:10px;font-size:15px;line-height:22px;font-weight:400;color:var(--mute)}
 .ans .all b{color:var(--ink);font-weight:600}
 /* scores */
+.games{grid-auto-columns:auto}.games button{font-size:clamp(12.5px,3.6vw,15px);padding:0 4px;white-space:nowrap}
 .chart{display:flex;align-items:flex-end;gap:6px;height:118px;flex-shrink:0}
 .chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;height:100%}
 .chart i{display:block;border-radius:7px;background:var(--up);min-height:4px}.chart i.on{background:var(--ink)}
@@ -121,6 +122,9 @@ h1,h2,p{margin:0;font-weight:inherit}
 .sw i{width:28px;height:28px;border-radius:14px;background:var(--mute);transition:transform .15s}
 .on>.sw{background:var(--ink)}.on>.sw i{background:var(--inv);transform:translateX(22px)}
 .fine{margin:18px 6px 8px;font-size:14px;line-height:20px;color:var(--mute)}
+@media (max-height:790px){.globe{width:min(204px,23vh)}.hero h1{margin-top:12px;font-size:30px;line-height:34px}.hero~.card .row{min-height:52px}}
+@media (max-height:735px){.globe{width:19vh}.hero~.card .row{min-height:48px}}
+@media (max-height:650px){.globe{width:14vh}}
 @media (max-height:620px){.g.e{display:none}.globe{display:none}.shape svg{max-height:150px}.mini{height:70px}.mid{gap:16px}}
 @media (max-height:420px){.hint{display:none}}
 @media (prefers-reduced-motion:reduce){.shake{animation:none}.view{animation:none}*{transition:none!important}}
