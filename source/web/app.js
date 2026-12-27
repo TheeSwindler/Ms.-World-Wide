@@ -55,21 +55,6 @@ function countryFor(k) {
   }
   return { c: BY[orders[cyc][mod(n, L)]], cyc };
 }
-/* Five prompts a day. The four kinds are spread evenly through one long deck, so a day is always a mix and nothing repeats until the deck runs out. */
-const decks = {};
-function promptsFor(k) {
-  const len = D.p.length, n = dayNo(k) * 5;
-  return [0, 1, 2, 3, 4].map((i) => {
-    const cyc = Math.floor((n + i) / len);
-    if (!decks[cyc]) {
-      const r = rng('deck' + cyc), all = [];
-      [0, 1, 2, 3].forEach((t) => { const g = shuffle(D.p.filter((p) => p.k === t), r), o = r(); g.forEach((p, j) => all.push([(j + o) / g.length, p])); });
-      decks[cyc] = all.sort((x, y) => x[0] - y[0]).map((x) => x[1]);
-    }
-    return decks[cyc][mod(n + i, len)];
-  });
-}
-
 /* ---------- distance */
 const R = 6371.0088, rad = Math.PI / 180;
 function dist(a, b) { const p = Math.sin((b[1] - a[1]) * rad / 2) ** 2 + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin((b[0] - a[0]) * rad / 2) ** 2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(p))); }
@@ -77,7 +62,6 @@ function bearing(a, b) { const m = (y) => Math.log(Math.tan(Math.PI / 4 + y * ra
 const km = () => S.set.unit === 'Kilometers';
 const unit = () => km() ? 'km' : 'mi';
 const fdist = (d) => num(km() ? d : d * 0.621371) + ' ' + unit();
-const fmi = (m) => num(km() ? m * 1.609344 : m);
 
 /* ---------- icons */
 const I = {
@@ -88,7 +72,7 @@ const I = {
 const head = (t, r) => '<header class="head"><button class="icon back" data-a="home" aria-label="Back">' + I.back + '</button><h1>' + t + '</h1><div class="r">' + (r || '') + '</div></header>';
 
 /* ---------- what counts as played, and how it reads */
-const GAMES = [['o', 'Outline'], ['m', 'MapTap'], ['f', 'Farflung'], ['l', 'Long Shot'], ['d', 'Daily Orbs']];
+const GAMES = [['o', 'Outline'], ['m', 'MapTap'], ['f', 'Farflung'], ['d', 'Daily Orbs']];
 /* games that are the live sites: key, name in sites.json, highest believable score */
 const SITES = { m: ['maptap', 1000], f: ['farflung', 1000], d: ['orbs', 12] };
 const guessText = (o) => (o.win ? o.g.length : 'X') + '/6';
@@ -96,16 +80,15 @@ const played = (g, d) => { const x = d && d[g]; if (!x) return false; return g =
 function label(g, d) {
   const x = d && d[g]; if (!x) return null;
   if (g === 'o') return x.done ? guessText(x) + ', ' + x.b + ' bonus' : x.g.length ? 'In progress' : null;
-  if (g === 'l') return x.done ? fmi(x.t) + ' ' + unit() : x.pins.length ? 'In progress' : null;
   if (g === 'm') return num(x.s);
   if (g === 'f') return num(x.s) + ' km'; /* Farflung always counts in kilometers */
   return x.s + ' of 12';
 }
-function streak() { let k = today(), n = 0; const any = (q) => GAMES.some(([g]) => played(g, S.days[q])); if (!any(k)) k = addDays(k, -1); while (any(k)) { n++; k = addDays(k, -1); } return n; }
+function streak() { let k = today(), n = 0; const any = (q) => { const d = S.days[q]; return GAMES.some(([g]) => played(g, d)) || !!(d && d.l && d.l.done); }; /* l: Long Shot, a game removed in 2.5; its old days still count */ if (!any(k)) k = addDays(k, -1); while (any(k)) { n++; k = addDays(k, -1); } return n; }
 
 /* ---------- navigation */
 let view = 'home', arg = null;
-function go(v, a) { view = v; arg = a; if (map) { map.stop(); map = null; } render(); }
+function go(v, a) { view = v; arg = a; render(); }
 const V = {};
 /* Temporary gift lock. Before 6am on Christmas Day the code opens the app until it leaves the screen; from then on the code removes the lock for good.
    The lock also ends by itself on January 1, 2027, so a reinstall or a new phone never asks for a forgotten code. */
@@ -120,7 +103,7 @@ function lockView() {
 }
 function render(keep) {
   if (globe) { globe.stop(); globe = null; }
-  if (locked()) { if (map) { map.stop(); map = null; } lockView(); return; }
+  if (locked()) { lockView(); return; }
   const sc = keep && $('.scroll') ? $('.scroll').scrollTop : 0;
   V[view](); if (keep) { const v = $('.view'); if (v) v.style.animation = 'none'; if ($('.scroll')) $('.scroll').scrollTop = sc; }
 }
@@ -136,7 +119,7 @@ A.digit = (v) => {
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b.dataset.v, b); });
 A.home = () => go('home'); A.scores = () => go('scores'); A.settings = () => go('settings');
-A.play = (g) => { if (g === 'o') go('outline'); else if (g === 'l') go(rec(today()).l && rec(today()).l.done ? 'result' : 'shot'); else { const id = SITES[g][0]; if (N) { covered = true; if (globe) globe.stop(); N.open(id, S.set.block); } else window.__opened = id; } };
+A.play = (g) => { if (g === 'o') go('outline'); else { const id = SITES[g][0]; if (N) { covered = true; if (globe) globe.stop(); N.open(id, S.set.block); } else window.__opened = id; } };
 
 /* ---------- home */
 V.home = () => {
@@ -148,6 +131,7 @@ V.home = () => {
     + (next ? '<button class="big" data-a="play" data-v="' + next[0] + '">' + (d && d[next[0]] && label(next[0], d) ? 'Continue ' : 'Play ') + next[1] + '</button>' : '<button class="big" data-a="scores">See scores</button>')
     + '<div class="card" style="margin-top:16px">' + GAMES.map(([g, t]) => { const l = label(g, d); return '<button class="row" data-a="play" data-v="' + g + '"><b>' + t + '</b><span' + (l && l !== 'In progress' ? '>' + l : ' class="mute">' + (l || 'Not played')) + '</span></button>'; }).join('') + '</div>' + tabs('home') + '</div>';
   if (globe) globe.stop(); globe = null; const box = $('.globe'); if (!box || !window.FC_Globe || !box.clientWidth) return;
+  if (d && d.fx > n && d.fx <= GAMES.length) d.fx = n; /* a game was removed since these arcs were lit */
   const day = today(), css = getComputedStyle(document.body), col = (v) => css.getPropertyValue(v).trim(), colors = { ink: col('--ink'), line: col('--line'), card: col('--card') };
   /* fx remembers how many arcs have been lit today (one more than the number of games = the finale has played), so each effect is seen once */
   globe = new FC_Globe(box, { n, of: GAMES.length, seen: d && d.fx || 0, colors: () => colors, save: (v) => { rec(day).fx = v; save(); }, still: matchMedia('(prefers-reduced-motion:reduce)').matches });
@@ -289,115 +273,14 @@ function outlineDone(o) {
   app.innerHTML = '<div class="view">' + head('Outline') + '<div class="scroll"><div class="shape" style="min-height:190px">' + shapeSvg(c) + '</div><div style="text-align:center;margin-bottom:20px"><h2 style="font-size:34px;line-height:38px;font-weight:600;letter-spacing:-.5px">' + esc(c.n) + '</h2><p class="mute" style="margin-top:4px">' + (o.win ? 'Solved in ' + o.g.length + (o.g.length === 1 ? ' guess' : ' guesses') : 'Not solved') + ', ' + o.b + ' of 6 bonus rounds</p></div><div class="card">' + nm.map((t, i) => '<div class="row" style="min-height:48px"><b style="font-size:17px">' + t + '</b><span class="' + (o.ok[i] ? '' : 'mute') + '">' + (o.ok[i] ? 'Correct' : 'Missed') + '</span></div>').join('') + '</div></div><div class="foot"><button class="big" data-a="home">Done</button></div></div>';
 }
 
-/* ---------- Long Shot */
-const TIER = ['Common', 'Uncommon', 'Rare', 'Remote', 'Long Shot'];
-const tierOf = (m) => m >= 470 ? 4 : m >= 340 ? 3 : m >= 230 ? 2 : m >= 140 ? 1 : 0;
-function miles(p, c) { const a = p.a, i = a.indexOf(c); return i < 0 ? 0 : a.length === 1 ? 500 : Math.round((50 + 450 * i / (a.length - 1)) / 10) * 10; }
-let map = null, L = null;
-const shotOf = (k, l) => { /* the day's prompts are saved by name, so a later update can't change a finished game */
-  if (!L || L.k !== k) { const fresh = promptsFor(k); L = { k, p: l && l.q ? l.q.map((q) => D.p.find((p) => p.q === q) || { q, a: [] }) : fresh }; }
-  return L.p;
-};
-V.shot = () => withData(() => {
-  const k = today(), d = rec(k), l = d.l || (d.l = { pins: [], t: 0, done: false }), P = shotOf(k, l);
-  l.q = P.map((p) => p.q);
-  if (l.done) return go('result');
-  const i = l.pins.length, p = P[i];
-  app.innerHTML = '<div class="view ls"><canvas aria-label="World map. Tap a country to place your pin."></canvas><div class="top">' + head('Long Shot', fmi(l.t) + ' ' + unit()) + '</div><div class="prompt"><p class="mute" style="font-size:15px;font-weight:500">Prompt ' + (i + 1) + ' of 5</p><h2>' + esc(p.q) + '</h2></div><div class="sp"></div><div class="sheet"></div></div>';
-  map = new WorldMap($('canvas'), (c) => { L.at = c; sheet(); });
-  L.at = null; sheet();
-});
-function sheet(done) {
-  const el = $('.sheet'); if (!el) return;
-  if (done) { el.innerHTML = '<div class="pts">' + (done.m ? '+' + fmi(done.m) + ' ' + unit() : 'Miss') + '</div><p>' + esc(done.t) + '</p><button class="big" data-a="nextShot">' + (S.days[L.k].l.pins.length === 5 ? 'See result' : 'Next prompt') + '</button>'; return; }
-  el.innerHTML = L.at ? '<div class="nm">' + esc(L.at === 'ESH' ? 'Western Sahara' : BY[L.at].n) + '</div><button class="big" data-a="drop">Drop pin</button>' : '<p style="margin:6px 12px 8px">Tap any country that fits. Rarer answers go farther, and you get one pin per prompt.</p>';
-}
-A.drop = () => {
-  if (!L.at || map.locked) return;
-  const l = S.days[L.k].l, p = L.p[l.pins.length], m = miles(p, L.at), n = p.a.length;
-  l.pins.push([L.at, m]); l.t += m; map.locked = true; map.draw(); save();
-  $('.head .r').textContent = fmi(l.t) + ' ' + unit();
-  const note = p.n && p.n[L.at];
-  sheet({ m, t: m ? TIER[tierOf(m)] + (m >= 470 ? ', the rarest tier. ' : '. ') + (note || n + ' countries fit this one.') : (L.at === 'ESH' ? 'Western Sahara' : the2(BY[L.at])) + ' doesn’t fit. ' + n + ' countries do.' });
-};
-A.nextShot = () => { const l = S.days[L.k].l; if (l.pins.length >= 5) { l.done = true; save(); go('result'); } else go('shot'); };
-V.result = () => withData(() => {
-  const k = arg && arg.k || today(), l = S.days[k].l, P = shotOf(k, l);
-  app.innerHTML = '<div class="view">' + head('Long Shot') + '<div class="scroll"><div class="total"><div class="num">' + fmi(l.t) + '</div><p>of ' + fmi(2500) + ' ' + (km() ? 'kilometers' : 'miles') + '</p></div><div class="card">' + P.map((p, i) => { const [c, m] = l.pins[i]; return '<button class="ans" data-a="expand" aria-expanded="false" data-v="' + i + '"><div><span>' + esc(c === 'ESH' ? 'Western Sahara' : BY[c].n) + '</span><span>' + fmi(m) + ' ' + unit() + '</span></div><div><span>' + esc(p.q.replace(/^A country (that |with |where |the |in |on |whose )?/, (s, w) => /that|the/.test(w || '') ? (w === 'the ' ? 'The ' : '') : w || '').replace(/^./, (x) => x.toUpperCase())) + '</span><span style="white-space:nowrap">' + (m ? TIER[tierOf(m)] : 'Miss') + '</span></div></button>'; }).join('') + '</div><p class="fine" style="text-align:center">Tap an answer to see everything that fit.</p></div><div class="foot"><button class="big" data-a="home">Done</button></div></div>';
-});
-A.expand = (v, b) => {
-  const x = b.querySelector('.all'); if (x) { x.remove(); b.setAttribute('aria-expanded', 'false'); return; }
-  const p = L.p[+v], g = [[], [], [], [], []]; p.a.forEach((c) => g[tierOf(miles(p, c))].unshift(BY[c].n));
-  const s = document.createElement('span'); s.className = 'all'; s.innerHTML = [4, 3, 2, 1, 0].filter((t) => g[t].length).map((t) => '<b>' + TIER[t] + '</b> ' + esc(g[t].join(', '))).join('<br>'); b.appendChild(s); b.setAttribute('aria-expanded', 'true');
-};
-
-/* world map: canvas with pan, pinch and tap */
-let PATHS = null;
-class WorldMap {
-  constructor(cv, onPick) {
-    this.cv = cv; this.pick = onPick; this.ctx = cv.getContext('2d'); this.W = D.m.w; this.H = D.m.h; this.sel = null; this.pt = null; this.p = new Map(); this.locked = false;
-    if (!PATHS) { PATHS = D.m.c.map(([c, d]) => { const b = [1e9, 1e9, -1e9, -1e9]; const n = d.match(/-?[\d.]+/g); for (let i = 0; i < n.length; i += 2) { const x = +n[i], y = +n[i + 1]; if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; } return { c, p: new Path2D(d), b }; }); }
-    this.size(); const minS = this.w / this.W; this.s = Math.max(this.h / this.H, minS); this.x = this.w / 2 - 2150 * this.s; this.y = this.h / 2 - 1500 * this.s; this.clamp();
-    this.h1 = (e) => this.down(e); this.h2 = (e) => this.move(e); this.h3 = (e) => this.up(e); this.h4 = () => { this.size(); this.clamp(); this.draw(); };
-    this.h5 = (e) => { e.preventDefault(); this.zoom(e.offsetX, e.offsetY, Math.exp(-e.deltaY / 400)); };
-    cv.addEventListener('pointerdown', this.h1); cv.addEventListener('pointermove', this.h2); cv.addEventListener('pointerup', this.h3); cv.addEventListener('pointercancel', this.h3); cv.addEventListener('wheel', this.h5, { passive: false }); addEventListener('resize', this.h4);
-    this.draw();
-  }
-  stop() { removeEventListener('resize', this.h4); cancelAnimationFrame(this.f); }
-  size() { const r = this.cv.getBoundingClientRect(); this.dpr = Math.min(3, devicePixelRatio || 1); this.w = r.width; this.h = r.height; this.cv.width = Math.round(r.width * this.dpr); this.cv.height = Math.round(r.height * this.dpr); }
-  clamp() {
-    const min = this.w / this.W; this.s = Math.min(14, Math.max(min, this.s));
-    this.x = Math.min(0, Math.max(this.w - this.W * this.s, this.x));
-    const pad = 200, hh = this.H * this.s; /* room so far north and south can clear the cards */
-    this.y = hh < this.h - pad ? (this.h - hh) / 2 : Math.min(pad, Math.max(this.h - hh - pad * 0.8, this.y));
-  }
-  zoom(px, py, k) { const o = this.s; this.s = Math.min(14, Math.max(this.w / this.W, o * k)); const r = this.s / o; this.x = px - (px - this.x) * r; this.y = py - (py - this.y) * r; this.clamp(); this.draw(); }
-  xy(e) { const r = this.cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
-  down(e) { try { this.cv.setPointerCapture(e.pointerId); } catch (x) {} const q = this.xy(e); this.p.set(e.pointerId, q); if (this.p.size === 1) { this.start = q; this.moved = false; this.t0 = e.timeStamp; } else this.moved = true; }
-  move(e) {
-    if (!this.p.has(e.pointerId)) return; const q = this.xy(e), a = [...this.p.values()];
-    if (this.p.size === 1) { const o = a[0]; if (!this.moved && Math.hypot(q[0] - this.start[0], q[1] - this.start[1]) < 9) return; if (!this.moved) { this.moved = true; } this.x += q[0] - o[0]; this.y += q[1] - o[1]; this.p.set(e.pointerId, q); this.clamp(); this.draw(); return; }
-    const d0 = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), c0 = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; this.p.set(e.pointerId, q); const b = [...this.p.values()], d1 = Math.hypot(b[0][0] - b[1][0], b[0][1] - b[1][1]), c1 = [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2];
-    this.x += c1[0] - c0[0]; this.y += c1[1] - c0[1]; this.zoom(c1[0], c1[1], d1 / Math.max(1, d0));
-  }
-  up(e) {
-    if (!this.p.has(e.pointerId)) return; const q = this.p.get(e.pointerId); this.p.delete(e.pointerId);
-    if (e.type === 'pointercancel' || this.moved || this.p.size || this.locked) return;
-    if (this.last && e.timeStamp - this.last.t < 300 && Math.hypot(q[0] - this.last.q[0], q[1] - this.last.q[1]) < 30) { this.last = null; this.zoom(q[0], q[1], 2.2); return; }
-    this.last = { t: e.timeStamp, q }; this.tap(q);
-  }
-  hit(q) {
-    const mx = (q[0] - this.x) / this.s, my = (q[1] - this.y) / this.s; let near = null, nd = 1e9;
-    for (const [c, x, y] of D.m.t) { const d = Math.hypot(x - mx, y - my) * this.s; if (d < nd) { nd = d; near = c; } }
-    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
-    let land = null; for (const o of PATHS) if (mx >= o.b[0] && mx <= o.b[2] && my >= o.b[1] && my <= o.b[3] && this.ctx.isPointInPath(o.p, mx, my, 'evenodd')) { land = o.c; break; }
-    if (near && nd < (land ? 11 : 24)) return near; if (land) return land;
-    for (let r = 4; r <= 14; r += 5) for (let a = 0; a < 8; a++) { const x = mx + Math.cos(a * 0.785) * r / this.s, y = my + Math.sin(a * 0.785) * r / this.s; for (const o of PATHS) if (x >= o.b[0] && x <= o.b[2] && y >= o.b[1] && y <= o.b[3] && this.ctx.isPointInPath(o.p, x, y, 'evenodd')) return o.c; }
-    return null;
-  }
-  tap(q) { const c = this.hit(q); if (!c) return; this.sel = c; const t = D.m.t.find((x) => x[0] === c); this.pt = t && Math.hypot(t[1] * this.s + this.x - q[0], t[2] * this.s + this.y - q[1]) < 30 ? [t[1], t[2]] : [(q[0] - this.x) / this.s, (q[1] - this.y) / this.s]; this.pick(c); this.draw(); }
-  draw() { cancelAnimationFrame(this.f); this.f = requestAnimationFrame(() => this.paint()); }
-  paint() {
-    const g = this.ctx, st = getComputedStyle(document.body), v = (n) => st.getPropertyValue(n).trim(), k = this.dpr, s = this.s * k, X = this.x * k, Y = this.y * k;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = v('--bg'); g.fillRect(0, 0, this.cv.width, this.cv.height);
-    g.setTransform(s, 0, 0, s, X, Y); const x0 = -this.x / this.s, y0 = -this.y / this.s, x1 = x0 + this.w / this.s, y1 = y0 + this.h / this.s;
-    g.lineWidth = 0.9 / this.s; g.strokeStyle = v('--edge'); g.lineJoin = 'round'; const land = v('--land'), ink = v('--ink');
-    for (const o of PATHS) { if (o.b[2] < x0 || o.b[0] > x1 || o.b[3] < y0 || o.b[1] > y1) continue; g.fillStyle = o.c === this.sel ? ink : land; g.fill(o.p, 'evenodd'); g.stroke(o.p); }
-    g.lineWidth = 1.4 / this.s;
-    if (this.s > 0.42) for (const [c, x, y] of D.m.t) { if (x < x0 || x > x1 || y < y0 || y > y1) continue; g.beginPath(); g.arc(x, y, Math.min(6, 2.6 + this.s) / this.s, 0, 7); g.strokeStyle = v('--mute'); if (c === this.sel) { g.fillStyle = ink; g.fill(); } g.stroke(); }
-    if (this.pt) { g.setTransform(k, 0, 0, k, (this.pt[0] * this.s + this.x) * k, (this.pt[1] * this.s + this.y) * k); g.fillStyle = ink; g.strokeStyle = v('--bg'); g.lineWidth = 2; g.fill(PIN); g.stroke(PIN); g.fillStyle = v('--bg'); g.beginPath(); g.arc(0, -31, 6, 0, 7); g.fill(); }
-  }
-}
-const PIN = new Path2D('M0 0c-11-15-17-22-17-31a17 17 0 0 1 34 0c0 9-6 16-17 31z');
-
 /* ---------- Scores */
 let tab = 'o';
 A.tab = (v) => { tab = v; render(true); };
 V.scores = () => {
   const ks = Object.keys(S.days).filter((k) => played(tab, S.days[k])).sort().reverse(), X = (k) => S.days[k][tab];
-  const val = { o: (k) => X(k).win ? X(k).g.length : null, m: (k) => X(k).s, f: (k) => X(k).s, l: (k) => X(k).t, d: (k) => X(k).s }[tab], vals = ks.map(val).filter((v) => v != null), max = { o: 6, m: 1000, f: 675, l: 2500, d: 12 }[tab];
-  const avg = vals.reduce((a, b) => a + b, 0) / vals.length, f = tab === 'l' ? fmi : tab === 'm' || tab === 'f' ? num : (v) => String(v);
-  const lab = { o: 'average guesses', m: 'average out of 1,000', f: 'average kilometers', l: 'average ' + (km() ? 'kilometers' : 'miles') + ' out of ' + fmi(2500), d: 'average orbs out of 12' }[tab];
+  const val = { o: (k) => X(k).win ? X(k).g.length : null, m: (k) => X(k).s, f: (k) => X(k).s, d: (k) => X(k).s }[tab], vals = ks.map(val).filter((v) => v != null), max = { o: 6, m: 1000, f: 675, d: 12 }[tab];
+  const avg = vals.reduce((a, b) => a + b, 0) / vals.length, f = tab === 'm' || tab === 'f' ? num : (v) => String(v);
+  const lab = { o: 'average guesses', m: 'average out of 1,000', f: 'average kilometers', d: 'average orbs out of 12' }[tab];
   const days = Array.from({ length: 12 }, (_, i) => addDays(today(), i - 11));
   let st = 0, q = today(); if (!played(tab, S.days[q])) q = addDays(q, -1); while (played(tab, S.days[q])) { st++; q = addDays(q, -1); }
   let h = '<div class="view"><h1 style="height:48px;line-height:48px;text-align:center;font-size:18px;font-weight:600;flex-shrink:0">Scores</h1><div class="seg games">' + GAMES.map(([g, t]) => '<button class="' + (g === tab ? 'on' : '') + '" data-a="tab" data-v="' + g + '" aria-pressed="' + (g === tab) + '">' + (g === 'd' ? 'Orbs' : t) + '</button>').join('') + '</div><div class="scroll">';
@@ -405,16 +288,16 @@ V.scores = () => {
   else {
     h += '<div class="total"><div class="num">' + (vals.length ? tab === 'o' || tab === 'd' ? avg.toFixed(1) : f(avg) : 'X') + '</div><p>' + (vals.length ? lab : 'none solved yet') + '</p></div><div class="chart">' + days.map((k, i) => { const v = played(tab, S.days[k]) ? val(k) : null, p = v == null ? 0 : tab === 'o' ? (7 - v) / 6 : v / max; return '<div><i class="' + (i === 11 && v != null ? 'on' : '') + '" style="height:' + Math.round(p * 96) + 'px"></i><span>' + +k.slice(8) + '</span></div>'; }).join('') + '</div>';
     h += '<div class="stats"><div><b>' + (vals.length ? tab === 'o' ? Math.min(...vals) + '/6' : f(Math.max(...vals)) : 'X') + '</b><span>Best</span></div><div><b>' + st + '</b><span>Day streak</span></div><div><b>' + ks.length + '</b><span>Played</span></div></div>';
-    h += '<div class="card log">' + ks.slice(0, 400).map((k) => { const tap = tab === 'o' || tab === 'l', dt = k === today() ? 'Today' : k === addDays(today(), -1) ? 'Yesterday' : parse(k).toLocaleDateString('en-US', dayNo(today()) - dayNo(k) < 7 ? { weekday: 'long' } : k.slice(0, 4) === today().slice(0, 4) ? { month: 'long', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }); return '<' + (tap ? 'button' : 'div') + ' class="row"' + (tap ? ' data-a="past" data-v="' + k + '"' : '') + '><span>' + dt + '</span><span>' + label(tab, S.days[k]) + '</span></' + (tap ? 'button' : 'div') + '>'; }).join('') + '</div>';
+    h += '<div class="card log">' + ks.slice(0, 400).map((k) => { const tap = tab === 'o', dt = k === today() ? 'Today' : k === addDays(today(), -1) ? 'Yesterday' : parse(k).toLocaleDateString('en-US', dayNo(today()) - dayNo(k) < 7 ? { weekday: 'long' } : k.slice(0, 4) === today().slice(0, 4) ? { month: 'long', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }); return '<' + (tap ? 'button' : 'div') + ' class="row"' + (tap ? ' data-a="past" data-v="' + k + '"' : '') + '><span>' + dt + '</span><span>' + label(tab, S.days[k]) + '</span></' + (tap ? 'button' : 'div') + '>'; }).join('') + '</div>';
   }
   app.innerHTML = h + '</div>' + tabs('scores') + '</div>';
 };
-A.past = (k) => go(tab === 'o' ? 'outline' : 'result', { k, from: 'scores' });
+A.past = (k) => go('outline', { k, from: 'scores' });
 
 /* ---------- Settings */
 let upd = null;
 const dark = () => S.set.look === 'Dark' || (S.set.look === 'Auto' && (N ? N.night() : matchMedia('(prefers-color-scheme:dark)').matches));
-function theme() { const d = dark(); document.body.className = d ? 'dark' : 'light'; if (N) N.theme(d); if (map) map.draw(); if (globe && globe.look !== d) render(true); }
+function theme() { const d = dark(); document.body.className = d ? 'dark' : 'light'; if (N) N.theme(d); if (globe && globe.look !== d) render(true); }
 V.settings = () => {
   const seg = (k, o) => '<div class="seg">' + o.map((v) => '<button class="' + (S.set[k] === v ? 'on' : '') + '" data-a="opt" data-v="' + k + '|' + v + '" aria-pressed="' + (S.set[k] === v) + '">' + v + '</button>').join('') + '</div>';
   const ver = N ? N.version() : 'preview';
@@ -441,7 +324,7 @@ window.FC = {
   resume() {
     /* called when a live site closes, and also when the app returns to the screen with the site still open */
     if (covered) setTimeout(() => { if (performance.now() - shownAt > 1500 || document.hasFocus()) uncover(); }, 450); else if (globe && !document.hidden) globe.start();
-    theme(); if (lastDay !== today()) { lastDay = today(); O = null; L = null; if (view !== 'settings') go('home'); } }
+    theme(); if (lastDay !== today()) { lastDay = today(); O = null; if (view !== 'settings') go('home'); } }
 };
 A.homeBack = A.home; A.home = (v, b) => { if (b && b.closest('.head, .foot') && arg && arg.from === 'scores') { arg = null; go('scores'); } else go('home'); };
 let lastDay = today();

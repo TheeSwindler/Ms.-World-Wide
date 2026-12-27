@@ -1,6 +1,6 @@
 # Ms. World Wide
 
-A daily geography and trivia app for one Pixel. Five games: Outline and Long Shot are built in, MapTap, Farflung and Daily Orbs are the live sites.
+A daily geography and trivia app for one Pixel. Four games: Outline is built in, and MapTap, Farflung and Daily Orbs are the live sites.
 
 ## Pushing an update
 1. Change the files in `web/` (screens and games) or `data/` (questions; then run `python3 pack.py` inside `data/`).
@@ -20,7 +20,7 @@ The app asks for a code until it is entered after 6am on December 25, 2026. The 
 
 ## Where things are
 - `web/sites.json`: which addresses the live sites may contact, and how their scores are read. If a site stops working, fix it here and push an update.
-- `data/trivia.txt`: one question per country. `data/prompts.py`: Long Shot prompts. `data/cityfix.txt`: city order corrections. The raw map downloads aren't included, so `build.py` needs them again only if you regenerate the country data.
+- `data/trivia.txt`: one question per country. `data/prompts.py`, `prompts.json` and `map.json` belong to Long Shot, a game removed in version 2.5, and are no longer packed into the app. `data/cityfix.txt`: city order corrections. The raw map downloads aren't included, so `build.py` needs them again only if you regenerate the country data.
 - `data/globe-src.mjs`: the home screen globe and ring effects. After changing it, run `data/globe.sh` to rebuild `web/globe.js`.
 - `shots.py`, `fuzz.py`, `bridge.py`: automatic checks.
 

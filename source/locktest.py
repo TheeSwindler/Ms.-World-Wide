@@ -21,7 +21,7 @@ async def main():
         ok(await pg.evaluate("[FC.back(),(go('settings'),!!document.querySelector('.lock')),(FC.site('maptap',{'2026-12-24':{s:5}}),!!document.querySelector('.lock')),(FC.resume(),!!document.querySelector('.lock'))].join()")=='false,true,true,true','no way round the lock')
         await code('106024'); ok(not await L(),'code opens it on Christmas Eve')
         await pg.tap('.big'); await pg.evaluate("submit(D.c.find(c=>c!==O.c))"); await pg.evaluate("FC.lock()"); ok(await L(),'locks again after leaving'); await code('106024'); ok(await pg.evaluate("S.days['2026-12-24'].o.g.length")==1,'game in progress kept')
-        await pg.evaluate("go('shot')"); await pg.evaluate("FC.lock()"); ok(await L(),'locks from the map')
+        await pg.evaluate("go('scores')"); await pg.evaluate("FC.lock()"); ok(await L(),'locks from Scores')
         await at('2026-12-25T05:59:00'); await code('106024'); ok(not await L(),'5:59 code opens it'); await at('2026-12-25T05:59:30'); ok(await L(),'5:59 entry did not remove the lock')
         await at('2026-12-25T06:00:00'); ok(await L(),'6:00 still asks once'); await code('106024'); ok(not await L() and await pg.evaluate('gates.at(-1)')==False,'6:00 entry removes the lock')
         await pg.evaluate("FC.lock()"); ok(not await L(),'stays open after leaving'); await at('2026-12-25T09:00:00'); ok(not await L(),'stays open after restart')

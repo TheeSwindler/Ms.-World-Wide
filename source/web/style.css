@@ -88,26 +88,9 @@ h1,h2,p{margin:0;font-weight:inherit}
 .nb.on path{fill:var(--ink);stroke:none}.nb span{font-size:14px;line-height:16px;font-weight:600;color:var(--mute);text-align:center}.nb.on span{color:var(--ink)}
 .note{text-align:center;font-weight:500;color:var(--mute);min-height:21px;text-wrap:balance}
 .foot{padding-top:10px;flex-shrink:0}
-/* long shot */
-.ls{padding:0}
-.ls canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.ls .top{position:relative;background:var(--bg);padding:10px 20px 0;height:82px}
-.ls .prompt{position:relative;margin:-14px 20px 0;border-radius:26px;background:var(--card);padding:16px 20px 18px;text-align:center}
-.ls .prompt h2{margin-top:5px;font-size:24px;line-height:29px;font-weight:600;letter-spacing:-.3px;text-wrap:balance}
-.ls .sp{flex:1;pointer-events:none}
-.ls .sheet{position:relative;margin:0 20px 16px;border-radius:32px;background:var(--card);padding:16px 14px 14px;text-align:center}
-.ls .nm{font-size:22px;line-height:27px;font-weight:600}
-.ls .pts{font-size:34px;line-height:38px;font-weight:600;letter-spacing:-.5px}
-.ls .sheet p{margin:5px 12px 0;color:var(--mute);line-height:21px;text-wrap:balance}
-.ls .sheet .big{margin-top:14px}
 .num{font-size:72px;line-height:76px;font-weight:600;letter-spacing:-2px;font-variant-numeric:tabular-nums}
 .total{flex:1 0 170px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .total p{margin-top:2px;font-size:17px;color:var(--mute)}
-.ans{display:block;width:100%;padding:13px 0;border-top:1px solid var(--line)}.ans:first-child{border-top:0}
-.ans>div{display:flex;justify-content:space-between;gap:12px;font-size:18px;line-height:22px;font-weight:600}
-.ans>div+div{margin-top:2px;font-size:15px;line-height:19px;font-weight:400;color:var(--mute)}
-.ans .all{display:block;margin-top:10px;font-size:15px;line-height:22px;font-weight:400;color:var(--mute)}
-.ans .all b{color:var(--ink);font-weight:600}
 /* scores */
 .games{grid-auto-columns:auto}.games button{font-size:clamp(12.5px,3.6vw,15px);padding:0 4px;white-space:nowrap}
 .chart{display:flex;align-items:flex-end;gap:6px;height:118px;flex-shrink:0}
